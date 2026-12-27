@@ -1,0 +1,55 @@
+;; 02_old_sticky — retain a large live set, force aging via GC, then young churn
+;; Target: old_live_pairs dominate (~75%+), exercising duty-cycle old-dominated path.
+(load "bench/helpers.aura")
+(define live (env-int "AURA_GC_LIVE" 300000))
+(define age-rounds (env-int "AURA_GC_AGE_ROUNDS" 8))
+(define batches (env-int "AURA_GC_BATCHES" 300))
+(define batch (env-int "AURA_GC_BATCH" 3000))
+
+(define (mk-junk n acc)
+  (if (= n 0) acc (mk-junk (- n 1) (cons (vector n n n) acc))))
+
+;; Build sticky live set (pairs/vectors that survive).
+(define keep
+  (let ((i 0) (acc '()))
+    (while (< i live)
+      (set! acc (cons (vector i (+ i 1) (+ i 2)) acc))
+      (set! i (+ i 1)))
+    acc))
+
+;; Age the live set: allocate and drop garbage so sticky bits promote survivors to old.
+(define a 0)
+(while (< a age-rounds)
+  (mk-junk 8000 '())
+  ;; Force collection pressure
+  (let ((tmp (mk-junk 20000 '())))
+    (if (pair? tmp) 0 1))
+  (set! a (+ a 1)))
+
+(define g-before (engine:metrics "query:gc-pause-stats"))
+(define full0 (hash-ref g-before "gc-cycles-full" 0))
+(define minor0 (hash-ref g-before "gc-cycles-minor" 0))
+(define stw0 (hash-ref g-before "gc-stw-total-us" 0))
+
+(define t0 (monotonic-ms))
+(define k 0)
+(while (< k batches)
+  (mk-junk batch '())
+  (set! k (+ k 1)))
+(define wall (- (monotonic-ms) t0))
+
+(define g-after (engine:metrics "query:gc-pause-stats"))
+(define full1 (hash-ref g-after "gc-cycles-full" 0))
+(define minor1 (hash-ref g-after "gc-cycles-minor" 0))
+(define stw1 (hash-ref g-after "gc-stw-total-us" 0))
+
+(print-gc-summary "02_old_sticky" wall
+  (string-append "live=" (number->string live)
+                 " age_rounds=" (number->string age-rounds)
+                 " batches=" (number->string batches)
+                 " churn_full=" (number->string (- full1 full0))
+                 " churn_minor=" (number->string (- minor1 minor0))
+                 " churn_stw_us=" (number->string (- stw1 stw0))
+                 " keep_len_hint=" (number->string live)))
+;; retain keep
+(if (pair? keep) 0 1)

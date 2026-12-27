@@ -1,0 +1,32 @@
+;; 08_long_pause_dist — longer run for STW percentile distribution
+(load "bench/helpers.aura")
+(define live (env-int "AURA_GC_LIVE" 120000))
+(define batches (env-int "AURA_GC_BATCHES" 800))
+(define batch (env-int "AURA_GC_BATCH" 1500))
+
+(define (mk-junk n acc)
+  (if (= n 0) acc (mk-junk (- n 1) (cons n acc))))
+
+(define keep
+  (let ((i 0) (acc '()))
+    (while (< i live)
+      (set! acc (cons (cons i (+ i 1)) acc))
+      (set! i (+ i 1)))
+    acc))
+
+(define t0 (monotonic-ms))
+(define k 0)
+(define slice-max 0)
+(while (< k batches)
+  (let ((m0 (monotonic-ms)))
+    (mk-junk batch '())
+    (let ((d (- (monotonic-ms) m0)))
+      (if (> d slice-max) (set! slice-max d) 0)))
+  (set! k (+ k 1)))
+(define wall (- (monotonic-ms) t0))
+(print-gc-summary "08_long_pause_dist" wall
+  (string-append "live=" (number->string live)
+                 " batches=" (number->string batches)
+                 " batch=" (number->string batch)
+                 " batch_max_ms=" (number->string slice-max)
+                 " keep_ok=" (if (pair? keep) "1" "0")))

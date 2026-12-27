@@ -1,0 +1,35 @@
+;; 06_fiber_concurrent — many fibers allocating concurrently
+(load "bench/helpers.aura")
+(define fibers (env-int "AURA_GC_FIBERS" 16))
+(define per (env-int "AURA_GC_PER_FIBER" 80))
+(define batch (env-int "AURA_GC_BATCH" 500))
+
+(define (mk-junk n acc)
+  (if (= n 0) acc (mk-junk (- n 1) (cons (cons n n) acc))))
+
+(define ch (channel:create (+ fibers 4)))
+(define (worker wid)
+  (let ((r 0) (local 0))
+    (while (< r per)
+      (set! local (+ local (length (mk-junk batch '()))))
+      (set! r (+ r 1)))
+    (channel:send ch local)))
+
+(define t0 (monotonic-ms))
+(define i 0)
+(while (< i fibers)
+  (let ((wid i))
+    (fiber:spawn (lambda () (worker wid))))
+  (set! i (+ i 1)))
+
+(define got 0)
+(define total 0)
+(while (< got fibers)
+  (set! total (+ total (channel:recv ch)))
+  (set! got (+ got 1)))
+(define wall (- (monotonic-ms) t0))
+(print-gc-summary "06_fiber_concurrent" wall
+  (string-append "fibers=" (number->string fibers)
+                 " per=" (number->string per)
+                 " batch=" (number->string batch)
+                 " total_cons=" (number->string total)))

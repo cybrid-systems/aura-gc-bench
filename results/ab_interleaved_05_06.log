@@ -1,0 +1,24 @@
+r1 05_s2_serve B wall_ms=107 gc_stw_total_us=3150 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=4  load=1.83
+r1 05_s2_serve A wall_ms=115 gc_stw_total_us=3221 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=6  load=1.83
+r1 06_fiber_concurrent B wall_ms=622 gc_stw_total_us=103022 gc_cycles_full=2 gc_cycles_minor=9  load=1.83
+r1 06_fiber_concurrent A wall_ms=638 gc_stw_total_us=106747 gc_cycles_full=3 gc_cycles_minor=9  load=1.83
+r2 05_s2_serve B wall_ms=132 gc_stw_total_us=3215 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=5  load=1.83
+r2 05_s2_serve A wall_ms=113 gc_stw_total_us=3226 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=5  load=1.83
+r2 06_fiber_concurrent B wall_ms=577 gc_stw_total_us=111058 gc_cycles_full=2 gc_cycles_minor=8  load=2.25
+r2 06_fiber_concurrent A wall_ms=560 gc_stw_total_us=95696 gc_cycles_full=2 gc_cycles_minor=7  load=2.25
+r3 05_s2_serve B wall_ms=110 gc_stw_total_us=3109 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=4  load=2.25
+r3 05_s2_serve A wall_ms=78 gc_stw_total_us=3109 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=3  load=2.25
+r3 06_fiber_concurrent B wall_ms=535 gc_stw_total_us=86962 gc_cycles_full=1 gc_cycles_minor=8  load=2.25
+r3 06_fiber_concurrent A wall_ms=506 gc_stw_total_us=97654 gc_cycles_full=3 gc_cycles_minor=8  load=2.25
+r4 05_s2_serve B wall_ms=80 gc_stw_total_us=3018 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=3  load=2.25
+r4 05_s2_serve A wall_ms=77 gc_stw_total_us=3074 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=3  load=2.25
+r4 06_fiber_concurrent B wall_ms=494 gc_stw_total_us=86324 gc_cycles_full=2 gc_cycles_minor=8  load=2.25
+r4 06_fiber_concurrent A wall_ms=559 gc_stw_total_us=101938 gc_cycles_full=3 gc_cycles_minor=10  load=2.25
+r5 05_s2_serve B wall_ms=106 gc_stw_total_us=3243 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=4  load=2.25
+r5 05_s2_serve A wall_ms=96 gc_stw_total_us=3144 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=4  load=2.25
+r5 06_fiber_concurrent B wall_ms=538 gc_stw_total_us=91803 gc_cycles_full=2 gc_cycles_minor=9  load=3.35
+r5 06_fiber_concurrent A wall_ms=474 gc_stw_total_us=84660 gc_cycles_full=2 gc_cycles_minor=7  load=3.35
+r6 05_s2_serve B wall_ms=79 gc_stw_total_us=2981 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=4  load=3.35
+r6 05_s2_serve A wall_ms=79 gc_stw_total_us=3219 gc_cycles_full=1 gc_cycles_minor=1 req_max_ms=3  load=3.35
+r6 06_fiber_concurrent B wall_ms=512 gc_stw_total_us=100558 gc_cycles_full=2 gc_cycles_minor=8  load=3.35
+r6 06_fiber_concurrent A wall_ms=490 gc_stw_total_us=95275 gc_cycles_full=3 gc_cycles_minor=6  load=3.35

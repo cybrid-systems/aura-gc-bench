@@ -1,0 +1,26 @@
+;; 07_request_arena — request-private arena isolation / zero-promote fast path
+(load "bench/helpers.aura")
+(define rounds (env-int "AURA_GC_ARENA_ROUNDS" 200))
+(define escape-every (env-int "AURA_GC_ESCAPE_EVERY" 0)) ;; 0 = never escape (zero promote)
+(define junk (env-int "AURA_GC_BATCH" 800))
+
+(define escaped '())
+(define (mk-junk n acc)
+  (if (= n 0) acc (mk-junk (- n 1) (cons (string-append "a" (number->string n)) acc))))
+
+(define t0 (monotonic-ms))
+(define r 0)
+(while (< r rounds)
+  (with-request-arena
+    (lambda ()
+      (let ((tmp (mk-junk junk '())))
+        (if (and (> escape-every 0) (= (modulo r escape-every) 0))
+            (set! escaped (cons (car tmp) escaped))
+            0))))
+  (set! r (+ r 1)))
+(define wall (- (monotonic-ms) t0))
+(print-gc-summary "07_request_arena" wall
+  (string-append "rounds=" (number->string rounds)
+                 " escape_every=" (number->string escape-every)
+                 " junk=" (number->string junk)
+                 " escaped=" (number->string (length escaped))))

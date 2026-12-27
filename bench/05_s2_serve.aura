@@ -1,0 +1,64 @@
+;; 05_s2_serve — multi-fiber request workload with request-arena
+(load "bench/helpers.aura")
+(define s2-live (env-int "AURA_S2_LIVE" 80000))
+(define s2-fibers (env-int "AURA_S2_FIBERS" 4))
+(define s2-reqs (env-int "AURA_S2_REQS" 40))
+(define s2-use-arena (env-int "AURA_S2_USE_ARENA" 1))
+
+(define keep
+  (let ((i 0) (acc '()))
+    (while (< i s2-live)
+      (set! acc (cons i acc))
+      (set! i (+ i 1)))
+    acc))
+
+(define sample-json
+  "{\"id\":42,\"user\":\"alice\",\"tags\":[\"alpha\",\"beta\",\"gamma\",\"delta\"],\"payload\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}")
+
+(define (handle-request req-id)
+  (let ((i 0) (buf "") (parsed #f))
+    (while (< i 32)
+      (set! parsed (json-parse sample-json))
+      (set! buf (string-append buf "req:" (number->string req-id) ":" (number->string i) ":0123456789abcdef;"))
+      (set! i (+ i 1)))
+    (+ (string-length buf) (if (hash? parsed) 1 0))))
+
+(define total-reqs (* s2-fibers s2-reqs))
+(define ch (channel:create (+ total-reqs 8)))
+
+(define (run-worker wid)
+  (let ((r 0))
+    (while (< r s2-reqs)
+      (let ((m0 (monotonic-ms)))
+        (if (= s2-use-arena 0)
+            (handle-request (+ (* wid 10000) r))
+            (with-request-arena (lambda () (handle-request (+ (* wid 10000) r)))))
+        (channel:send ch (- (monotonic-ms) m0)))
+      (set! r (+ r 1)))))
+
+(define t0 (monotonic-ms))
+(define f 0)
+(define handles '())
+(while (< f s2-fibers)
+  (let ((wid f))
+    (set! handles (cons (fiber:spawn (lambda () (run-worker wid))) handles)))
+  (set! f (+ f 1)))
+
+(define got 0)
+(define max-req 0)
+(define sum-req 0)
+(while (< got total-reqs)
+  (let ((d (channel:recv ch)))
+    (set! sum-req (+ sum-req d))
+    (if (> d max-req) (set! max-req d) 0)
+    (set! got (+ got 1))))
+
+(define wall (- (monotonic-ms) t0))
+(print-gc-summary "05_s2_serve" wall
+  (string-append "live=" (number->string s2-live)
+                 " fibers=" (number->string s2-fibers)
+                 " reqs=" (number->string s2-reqs)
+                 " arena=" (number->string s2-use-arena)
+                 " req_max_ms=" (number->string max-req)
+                 " req_avg_ms=" (number->string (/ sum-req total-reqs))
+                 " keep_ok=" (if (pair? keep) "1" "0")))

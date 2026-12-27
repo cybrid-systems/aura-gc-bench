@@ -1,0 +1,44 @@
+;; 09_duty_thrash — adversarial: keep old-dominated while injecting young bursts
+;; Designed to trip old-dominated (minor_streak>=1 -> major) repeatedly.
+(load "bench/helpers.aura")
+(define live (env-int "AURA_GC_LIVE" 250000))
+(define waves (env-int "AURA_GC_WAVES" 20))
+(define young-burst (env-int "AURA_GC_BATCH" 12000))
+
+(define (mk-junk n acc)
+  (if (= n 0) acc (mk-junk (- n 1) (cons (vector n) acc))))
+
+(define keep
+  (let ((i 0) (acc '()))
+    (while (< i live)
+      (set! acc (cons (vector i i) acc))
+      (set! i (+ i 1)))
+    acc))
+
+;; Age once
+(define a 0)
+(while (< a 6)
+  (mk-junk 10000 '())
+  (set! a (+ a 1)))
+
+(define g0 (engine:metrics "query:gc-pause-stats"))
+(define t0 (monotonic-ms))
+(define w 0)
+(while (< w waves)
+  ;; young burst (dies immediately)
+  (mk-junk young-burst '())
+  ;; tiny retain to dirty cards occasionally
+  (if (= (modulo w 3) 0)
+      (set! keep (cons (vector w) keep))
+      0)
+  (set! w (+ w 1)))
+(define wall (- (monotonic-ms) t0))
+(define g1 (engine:metrics "query:gc-pause-stats"))
+(print-gc-summary "09_duty_thrash" wall
+  (string-append "live=" (number->string live)
+                 " waves=" (number->string waves)
+                 " young_burst=" (number->string young-burst)
+                 " delta_full=" (number->string (- (hash-ref g1 "gc-cycles-full" 0) (hash-ref g0 "gc-cycles-full" 0)))
+                 " delta_minor=" (number->string (- (hash-ref g1 "gc-cycles-minor" 0) (hash-ref g0 "gc-cycles-minor" 0)))
+                 " delta_stw_us=" (number->string (- (hash-ref g1 "gc-stw-total-us" 0) (hash-ref g0 "gc-stw-total-us" 0)))))
+(if (pair? keep) 0 1)
