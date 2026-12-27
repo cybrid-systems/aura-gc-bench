@@ -1,0 +1,4 @@
+(load "bench/05_s2_serve.aura")
+(define g (engine:metrics "query:gc-pause-stats"))
+(for-each (lambda (k) (display k) (display "=") (display (hash-ref g k "<missing>")) (newline))
+  '("arenas-entered" "arenas-exited" "arena-allocs" "arena-reclaimed" "arena-promoted" "arena-promote-ratio-bps" "arena-reclaim-ratio-bps"))
